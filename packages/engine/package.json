@@ -1,0 +1,21 @@
+{
+  "name": "@textwin/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Textwin's text comparison engine: keyed fingerprints, text extraction and the pairwise report.",
+  "license": "Apache-2.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "vitest": "^3.2.0"
+  }
+}
