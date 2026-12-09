@@ -6,7 +6,7 @@ import { loadConfig } from '../../src/config';
 import type { Ctx } from '../../src/context';
 import { migrateDb, openDb, type Db } from '../../src/db';
 import { registrations } from '../../src/db/schema';
-import { startMockLms, type LaunchSpec, type MockLms } from './mock-lms';
+import { startMockLms, type LaunchSpec, type MockLms, type Person } from './mock-lms';
 
 export const DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? 'postgres://textwin:textwin@localhost:5432/textwin_test';
@@ -32,13 +32,16 @@ export interface Harness {
 }
 
 /** A fresh database, Textwin listening on a real port, and a mock LMS registered with it. */
-export async function startHarness(env: Record<string, string> = {}): Promise<Harness> {
+export async function startHarness(
+  env: Record<string, string> = {},
+  opts: { port?: number; lmsPort?: number; people?: Person[] } = {},
+): Promise<Harness> {
   const { db, pool } = openDb(DATABASE_URL);
   await db.execute(sql`drop schema if exists public cascade`);
   await db.execute(sql`drop schema if exists drizzle cascade`);
   await db.execute(sql`create schema public`);
   await migrateDb(db);
-  const port = await freePort();
+  const port = opts.port ?? (await freePort());
   const tool = `http://127.0.0.1:${port}`;
   const config = loadConfig({
     DATABASE_URL,
@@ -51,7 +54,7 @@ export async function startHarness(env: Record<string, string> = {}): Promise<Ha
   });
   const { app, ctx } = await buildApp({ config, db });
   await app.listen({ port, host: '127.0.0.1' });
-  const lms = await startMockLms({ toolUrl: tool });
+  const lms = await startMockLms({ toolUrl: tool, port: opts.lmsPort, people: opts.people });
   const [reg] = await db
     .insert(registrations)
     .values({

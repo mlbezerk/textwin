@@ -15,6 +15,8 @@ export interface Config {
   /** Keep the student's original files so teachers can open them. */
   keepFiles: boolean;
   trustProxy: boolean;
+  /** Time zone for times shown on pages, e.g. America/New_York. */
+  timeZone: string;
 }
 
 const num = (v: string | undefined, fallback: number, min: number, max: number) => {
@@ -25,6 +27,15 @@ const num = (v: string | undefined, fallback: number, min: number, max: number) 
 };
 const bool = (v: string | undefined, fallback: boolean) =>
   v === undefined || v === '' ? fallback : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase());
+
+function zone(z: string): string {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: z });
+    return z;
+  } catch {
+    throw new Error(`TIMEZONE "${z}" is not a time zone name like America/New_York.`);
+  }
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const missing = ['DATABASE_URL', 'TEXTWIN_SECRET'].filter((k) => !env[k]);
@@ -50,5 +61,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowInsecurePlatforms: bool(env.ALLOW_INSECURE_PLATFORMS, false),
     keepFiles: bool(env.KEEP_FILES, true),
     trustProxy: bool(env.TRUST_PROXY, !!env.RAILWAY_PUBLIC_DOMAIN),
+    timeZone: zone(env.TIMEZONE || 'UTC'),
   };
 }

@@ -59,12 +59,20 @@ export function page(opts: PageOptions, body: Safe): string {
 
 export const percent = (n: number): string => `${Math.round(n * 100)}%`;
 
+let timeZone = 'UTC';
+/** Sets the time zone `when` uses (from the TIMEZONE setting). */
+export function setTimeZone(z: string): void {
+  timeZone = z;
+}
+
 export function when(d: Date): string {
-  return (
-    d.toLocaleString('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'UTC',
-    }) + ' UTC'
-  );
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+    timeZoneName: 'short',
+  });
 }

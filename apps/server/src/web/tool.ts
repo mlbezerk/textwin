@@ -425,9 +425,7 @@ export function toolRoutes(app: FastifyInstance, ctx: Ctx): void {
           (${percent(s.words ? s.matchedWords / s.words : 0)}) ·
           <a href="/t/${l.token}/sub/${s.row.id}">Open work</a>
         </p>
-        <div class="text">
-          ${s.segments.map((g) => (g.match ? html`<mark>${g.text}</mark>` : g.text))}${s.words ? '' : html`<span class="muted">No text to show. Matches may be identical files or links.</span>`}
-        </div>
+        <div class="text">${s.segments.map((g) => (g.match ? html`<mark>${g.text}</mark>` : g.text))}${s.words ? '' : html`<span class="muted">No text to show. Matches may be identical files or links.</span>`}</div>
       </section>`;
     return send(
       reply,

@@ -188,7 +188,7 @@ describe('turning work in and the report', () => {
     expect(html).toContain('1 pair shares');
     expect(html).toContain('Avery Brooks');
     expect(html).toContain('Jordan Lee');
-    expect(html).toMatch(/Compare<\/a>/);
+    expect(html).toMatch(/>Compare<\/a\s*>/);
     expect(h.lms.tokenRequests.some((t) => t.scope.includes('contextmembership'))).toBe(true);
   });
 

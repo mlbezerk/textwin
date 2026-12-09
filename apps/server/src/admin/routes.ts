@@ -51,8 +51,13 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx): void {
         .type('text/plain')
         .send('The admin pages are turned off. Set ADMIN_PASSWORD to turn them on.');
     if (req.method === 'POST') {
-      const from = req.headers.origin ?? req.headers.referer ?? '';
-      if (from && !from.startsWith(new URL(config.publicUrl).origin))
+      // Pages send no referrer, so browsers send "Origin: null"; Sec-Fetch-Site still tells.
+      const site = req.headers['sec-fetch-site'];
+      const from = req.headers.origin;
+      if (
+        (site && site !== 'same-origin' && site !== 'none') ||
+        (from && from !== 'null' && from !== new URL(config.publicUrl).origin)
+      )
         return reply.code(403).type('text/plain').send('Cross-site request refused.');
     }
     if (req.url === '/admin/login') return;
@@ -244,7 +249,7 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx): void {
                     <td>${e.action}</td>
                     <td>${e.registrationId ? (regName.get(e.registrationId) ?? 'Removed') : ''}</td>
                     <td>
-                      <code>${Object.keys(e.detail).length ? JSON.stringify(e.detail) : ''}</code>
+                      ${Object.keys(e.detail).length ? html`<code>${JSON.stringify(e.detail)}</code>` : ''}
                     </td>
                   </tr>`,
               )}

@@ -15,6 +15,7 @@ import { sessions } from './db/schema';
 import { ToolKeys } from './keys';
 import { ltiRoutes } from './lti/routes';
 import { PlatformServices } from './lti/services';
+import { setTimeZone } from './web/html';
 import { landingPage, privacyPage } from './web/pages';
 import { toolRoutes } from './web/tool';
 import { Work } from './work';
@@ -37,6 +38,7 @@ export interface BuildOptions {
 
 export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstance; ctx: Ctx }> {
   const { config, db } = opts;
+  setTimeZone(config.timeZone);
   const crypto = new Crypto(config.secret);
   const keys = new ToolKeys(db, crypto);
   const ctx: Ctx = {
