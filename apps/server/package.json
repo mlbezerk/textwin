@@ -1,0 +1,39 @@
+{
+  "name": "@textwin/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Textwin LTI 1.3 tool: launches, submissions, the teacher's similarity report and the admin pages.",
+  "license": "Apache-2.0",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "mock-lms": "tsx test/support/mock-lms-cli.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/multipart": "^10.1.0",
+    "@fastify/rate-limit": "^11.0.0",
+    "@textwin/engine": "workspace:*",
+    "drizzle-orm": "^0.45.0",
+    "fastify": "^5.6.0",
+    "jose": "^6.1.0",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "drizzle-kit": "^0.31.0",
+    "tsx": "^4.20.0",
+    "vitest": "^3.2.0"
+  },
+  "files": [
+    "dist",
+    "drizzle",
+    "public"
+  ]
+}
