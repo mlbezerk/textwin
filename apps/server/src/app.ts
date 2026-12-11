@@ -62,7 +62,10 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
           },
         }
       : false,
-    trustProxy: config.trustProxy,
+    // Trust only the last `trustProxy` hops of X-Forwarded-For; anything to their
+    // left was written by the client. (Fastify ignores X-Forwarded-For entirely
+    // when given a plain number, so pass a function.)
+    trustProxy: config.trustProxy ? (_addr: string, hop: number) => hop < config.trustProxy : false,
     bodyLimit: 1024 * 1024,
   });
 
@@ -89,7 +92,8 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
         'content-security-policy',
         "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       );
-    if (req.url.startsWith('/t/') || req.url.startsWith('/admin'))
+    const route = req.routeOptions.url ?? '';
+    if (route.startsWith('/t/') || route.startsWith('/admin'))
       reply.header('cache-control', 'no-store');
     return payload;
   });

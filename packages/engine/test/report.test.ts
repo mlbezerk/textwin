@@ -90,4 +90,19 @@ describe('html to text', () => {
       htmlToText('<style>p{}</style><p>One &amp; two</p><script>alert(1)</script><div>three</div>'),
     ).toBe('One & two\nthree');
   });
+
+  it('drops comments and unclosed blocks to the end', () => {
+    expect(htmlToText('a<!-- x - y -->b<SCRIPT>if (a<b) c()</script >c')).toBe('a b c');
+    expect(htmlToText('<p>kept</p><script>never closed <p>gone')).toBe('kept');
+    expect(htmlToText('<p>kept</p><!-- never closed <p>gone')).toBe('kept');
+  });
+
+  it('reads crafted files with unclosed tags quickly', () => {
+    // Each of these took minutes or hours at upload size with lazy regexes.
+    for (const unit of ['<script ', '<!--', '<style>a ', '<', '<p ']) {
+      const started = Date.now();
+      htmlToText(unit.repeat(200_000));
+      expect(Date.now() - started).toBeLessThan(2000);
+    }
+  });
 });
