@@ -79,7 +79,17 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
       fieldSize: 2 * 1024 * 1024,
     },
   });
-  await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
+  const ipHeader = config.clientIpHeader;
+  await app.register(rateLimit, {
+    max: 300,
+    timeWindow: '1 minute',
+    // Behind Railway, the edge puts the visitor's address in X-Real-IP; the
+    // left of X-Forwarded-For is whatever the visitor wrote.
+    keyGenerator: (req) => {
+      const v = ipHeader ? req.headers[ipHeader] : undefined;
+      return (typeof v === 'string' && v.trim()) || req.ip;
+    },
+  });
 
   app.addHook('onSend', async (req, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');

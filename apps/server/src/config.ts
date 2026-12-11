@@ -19,6 +19,12 @@ export interface Config {
    * (X-Forwarded-For). Never `true`: that would trust an address the client wrote.
    */
   trustProxy: number;
+  /**
+   * A header the proxy in front of Textwin sets to the visitor's address,
+   * replacing anything the visitor sent (Railway: X-Real-IP). Used for rate
+   * limits instead of X-Forwarded-For. Lower case; null when there is none.
+   */
+  clientIpHeader: string | null;
   /** Time zone for times shown on pages, e.g. America/New_York. */
   timeZone: string;
 }
@@ -71,7 +77,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionHours: num(env.SESSION_HOURS, 4, 1, 24),
     allowInsecurePlatforms: bool(env.ALLOW_INSECURE_PLATFORMS, false),
     keepFiles: bool(env.KEEP_FILES, true),
-    trustProxy: proxies(env.TRUST_PROXY, env.RAILWAY_PUBLIC_DOMAIN ? 1 : 0),
+    trustProxy: proxies(env.TRUST_PROXY, 0),
+    clientIpHeader:
+      (env.CLIENT_IP_HEADER || (env.RAILWAY_PUBLIC_DOMAIN ? 'x-real-ip' : '')).toLowerCase() ||
+      null,
     timeZone: zone(env.TIMEZONE || 'UTC'),
   };
 }
