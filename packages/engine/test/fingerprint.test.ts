@@ -114,6 +114,25 @@ describe('similarity fingerprints', () => {
 });
 
 describe('text extraction', () => {
+  it('leaves RTF tables, pictures and {\\*} groups out, nested ones too', async () => {
+    const rtf =
+      '{\\rtf1\\ansi{\\fonttbl{\\f0 Times;}{\\f1 Arial;}}{\\colortbl;\\red0\\green0\\blue0;}' +
+      '{\\*\\generator Word;}{\\info{\\title T}{\\author A}}\\pard Hello world.\\par ' +
+      '{\\*\\shppict{\\pict{\\*\\picprop{\\sp{\\sn a}{\\sv b}}}\\pngblip 89504e47}}' +
+      '{\\pict\\wmetafile8 0a0b0c}Second {\\b bold} line\\par}';
+    expect(await extractText(Buffer.from(rtf, 'latin1'), 'a.rtf', '')).toEqual({
+      text: 'Hello world.\nSecond bold line',
+    });
+  });
+
+  it('reads crafted RTF files with unclosed groups quickly', async () => {
+    for (const unit of ['{\\pict 0a0b} hello ', '{\\fonttbl ', '{\\*\\x ', '{{{']) {
+      const started = Date.now();
+      await extractText(Buffer.from(`{\\rtf1 ${unit.repeat(100_000)}`, 'latin1'), 'a.rtf', '');
+      expect(Date.now() - started).toBeLessThan(2000);
+    }
+  });
+
   it('reads PDF, Word and plain text files', async () => {
     expect(
       await extractText(makePdf(['Hello from a PDF', 'second line']), 'a.pdf', 'application/pdf'),

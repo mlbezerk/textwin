@@ -14,7 +14,11 @@ export interface Config {
   allowInsecurePlatforms: boolean;
   /** Keep the student's original files so teachers can open them. */
   keepFiles: boolean;
-  trustProxy: boolean;
+  /**
+   * How many proxies in front of Textwin to trust for the client's address
+   * (X-Forwarded-For). Never `true`: that would trust an address the client wrote.
+   */
+  trustProxy: number;
   /** Time zone for times shown on pages, e.g. America/New_York. */
   timeZone: string;
 }
@@ -27,6 +31,13 @@ const num = (v: string | undefined, fallback: number, min: number, max: number) 
 };
 const bool = (v: string | undefined, fallback: boolean) =>
   v === undefined || v === '' ? fallback : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase());
+
+/** TRUST_PROXY: a number of proxy hops; "true" means one (Railway's edge), "false" none. */
+function proxies(v: string | undefined, fallback: number): number {
+  if (v === undefined || v === '') return fallback;
+  if (/^\d+$/.test(v)) return num(v, fallback, 0, 10);
+  return bool(v, false) ? 1 : 0;
+}
 
 function zone(z: string): string {
   try {
@@ -60,7 +71,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionHours: num(env.SESSION_HOURS, 4, 1, 24),
     allowInsecurePlatforms: bool(env.ALLOW_INSECURE_PLATFORMS, false),
     keepFiles: bool(env.KEEP_FILES, true),
-    trustProxy: bool(env.TRUST_PROXY, !!env.RAILWAY_PUBLIC_DOMAIN),
+    trustProxy: proxies(env.TRUST_PROXY, env.RAILWAY_PUBLIC_DOMAIN ? 1 : 0),
     timeZone: zone(env.TIMEZONE || 'UTC'),
   };
 }

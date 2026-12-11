@@ -44,7 +44,10 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx): void {
 
   /** Admin pages need the password; posts must come from this site. */
   app.addHook('preHandler', async (req, reply) => {
-    if (!req.url.startsWith('/admin')) return;
+    // Check the route that matched, not the raw address: the router decodes
+    // "/%61dmin" to "/admin", but req.url keeps the encoded text.
+    const route = req.routeOptions.url ?? '';
+    if (!route.startsWith('/admin')) return;
     if (!config.adminPassword)
       return reply
         .code(404)
@@ -60,7 +63,7 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx): void {
       )
         return reply.code(403).type('text/plain').send('Cross-site request refused.');
     }
-    if (req.url === '/admin/login') return;
+    if (route === '/admin/login') return;
     if (!isAdmin(req)) {
       if (req.method === 'GET') return reply.redirect('/admin/login', 303);
       return reply.code(401).type('text/plain').send('Sign in first.');

@@ -67,6 +67,23 @@ describe('admin pages', () => {
     expect((await post('/admin/login', { password: 'nope' })).status).toBe(401);
   });
 
+  it('need the password even when the address is percent-encoded', async () => {
+    // The router decodes "/%61dmin" to "/admin"; the password check must too.
+    const page = await fetch(`${h.tool}/%61dmin`, { redirect: 'manual' });
+    expect(page.headers.get('location')).toBe('/admin/login');
+    const edit = await post(`/%61dmin/registrations/${h.registrationId}`, {
+      name: 'changed',
+      jwksUrl: 'https://attacker.example/jwks',
+    });
+    expect(edit.status).toBe(401);
+    const [reg] = await h.db
+      .select()
+      .from(registrations)
+      .where(sql`id = ${h.registrationId}`);
+    expect(reg!.jwksUrl).not.toContain('attacker');
+    expect((await post('/%61dmin/keys/rotate', {})).status).toBe(401);
+  });
+
   it('refuse cross-site posts', async () => {
     expect(
       (await post('/admin/login', { password: ADMIN_PASSWORD }, { origin: 'https://evil.example' }))

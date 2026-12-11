@@ -1,7 +1,7 @@
 import {
   bestMatches,
   buildReport,
-  extractText,
+  extractTextIsolated,
   FINGERPRINT_VERSION,
   fingerprintText,
   ignoredHashes,
@@ -70,7 +70,7 @@ export class Work {
     const parts: string[] = text ? [text] : [];
     const files: (StoredFile & { data: Buffer })[] = [];
     for (const f of input.files) {
-      const out = await extractText(f.data, f.name, f.mime);
+      const out = await extractTextIsolated(f.data, f.name, f.mime);
       if (out.text) parts.push(out.text);
       files.push({
         nameEnc: this.crypto.encrypt(f.name.slice(0, 200)),
@@ -226,7 +226,7 @@ export class Work {
     const parts = [text];
     for (const f of files) {
       templates.add(this.crypto.tag(f.data));
-      const out = await extractText(f.data, f.name, f.mime);
+      const out = await extractTextIsolated(f.data, f.name, f.mime);
       if (out.text) parts.push(out.text);
     }
     for (const h of textHashes(tidy(parts.join('\n\n')), this.crypto)) hashes.add(h);

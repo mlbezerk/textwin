@@ -115,19 +115,48 @@ function officeText(data: Buffer, part: RegExp, ns: 'w' | 'a' | 'text'): string 
       return decodeEntities(
         xml
           .replace(new RegExp(`</${ns}:p>`, 'g'), '\n')
-          .replace(/<(?:w:tab|w:br|text:tab|text:line-break|a:br)\b[^>]*\/?>/g, ' ')
-          .replace(/<text:s\b[^>]*\/>/g, ' ')
-          .replace(/<[^>]+>/g, ''),
+          .replace(/<(?:w:tab|w:br|text:tab|text:line-break|a:br)\b[^<>]*>/g, ' ')
+          .replace(/<text:s\b[^<>]*>/g, ' ')
+          .replace(/<[^<>]+>/g, ''),
       );
     })
     .join('\n\n');
 }
 
+const RTF_HIDDEN = /^\{\\(?:\*|(?:fonttbl|colortbl|stylesheet|info|pict)\b)/;
+
+/**
+ * Removes RTF groups that hold no text: `{\*…}` and font, colour, style, info
+ * and picture tables, nested groups included. One pass with a brace count, so
+ * a damaged or crafted file can't make it slow.
+ */
+function dropRtfGroups(rtf: string): string {
+  const out: string[] = [];
+  let pos = 0;
+  for (let i = 0; i < rtf.length; i++) {
+    const ch = rtf[i];
+    if (ch === '\\') {
+      i++; // skip the escaped character, such as \{ or \}
+      continue;
+    }
+    if (ch !== '{' || !RTF_HIDDEN.test(rtf.slice(i, i + 12))) continue;
+    out.push(rtf.slice(pos, i));
+    let depth = 0;
+    for (; i < rtf.length; i++) {
+      const c = rtf[i];
+      if (c === '\\') i++;
+      else if (c === '{') depth++;
+      else if (c === '}' && --depth === 0) break;
+    }
+    pos = i + 1;
+  }
+  if (pos < rtf.length) out.push(rtf.slice(pos));
+  return out.join('');
+}
+
 /** A rough RTF reader: drops control words and groups such as fonts and pictures. */
 function rtfText(rtf: string): string {
-  return rtf
-    .replace(/\{\\\*[^{}]*(\{[^{}]*\}[^{}]*)*\}/g, '')
-    .replace(/\{\\(fonttbl|colortbl|stylesheet|info|pict)[^]*?\}\s*\}/g, '')
+  return dropRtfGroups(rtf)
     .replace(/\\par[d]?\b ?/g, '\n')
     .replace(/\\'([0-9a-f]{2})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
     .replace(/\\u(-?\d+)\??/g, (_, d: string) => String.fromCharCode((Number(d) + 65536) % 65536))
