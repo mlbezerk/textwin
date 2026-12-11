@@ -6,14 +6,43 @@ import { makeDocx } from './support/documents';
 
 describe('trusting proxies', () => {
   const env = { DATABASE_URL: 'postgres://x', TEXTWIN_SECRET: 's'.repeat(40) };
-  it('trusts one hop on Railway and never everything', () => {
-    expect(loadConfig(env).trustProxy).toBe(0);
-    expect(loadConfig({ ...env, RAILWAY_PUBLIC_DOMAIN: 'x.up.railway.app' }).trustProxy).toBe(1);
+  it('uses X-Real-IP on Railway and never trusts every hop', () => {
+    expect(loadConfig(env)).toMatchObject({ trustProxy: 0, clientIpHeader: null });
+    expect(loadConfig({ ...env, RAILWAY_PUBLIC_DOMAIN: 'x.up.railway.app' })).toMatchObject({
+      trustProxy: 0,
+      clientIpHeader: 'x-real-ip',
+    });
+    expect(loadConfig({ ...env, CLIENT_IP_HEADER: 'CF-Connecting-IP' }).clientIpHeader).toBe(
+      'cf-connecting-ip',
+    );
     expect(loadConfig({ ...env, TRUST_PROXY: 'true' }).trustProxy).toBe(1);
     expect(loadConfig({ ...env, TRUST_PROXY: '2' }).trustProxy).toBe(2);
-    expect(
-      loadConfig({ ...env, RAILWAY_PUBLIC_DOMAIN: 'x', TRUST_PROXY: 'false' }).trustProxy,
-    ).toBe(0);
+    expect(loadConfig({ ...env, TRUST_PROXY: 'false' }).trustProxy).toBe(0);
+  });
+
+  describe('behind a proxy that sets X-Real-IP', () => {
+    let h: Harness;
+    beforeAll(async () => {
+      h = await startHarness({ CLIENT_IP_HEADER: 'x-real-ip' });
+    });
+    afterAll(async () => {
+      await h.close();
+    });
+
+    it('limits password guesses by X-Real-IP, whatever X-Forwarded-For says', async () => {
+      const guess = (i: number, realIp: string) =>
+        fetch(`${h.tool}/admin/login`, {
+          method: 'POST',
+          body: new URLSearchParams({ password: 'wrong password' }),
+          headers: { 'x-forwarded-for': `10.0.0.${i}`, 'x-real-ip': realIp },
+        }).then((r) => r.status);
+      const statuses: number[] = [];
+      for (let i = 0; i < 11; i++) statuses.push(await guess(i, '203.0.113.7'));
+      expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
+      expect(statuses[10]).toBe(429);
+      // Someone else at another address is not held up.
+      expect(await guess(0, '198.51.100.9')).toBe(401);
+    });
   });
 
   describe('behind one proxy', () => {
